@@ -5,3 +5,5 @@ python-dotenv
 pydantic
 google-genai
 tavily-python
+
+gunicorn
