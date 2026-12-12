@@ -1,0 +1,516 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskPilot AI</title>
+
+    <!-- Markdown and HTML security libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6fb;
+            color: #172033;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 22px 8%;
+        }
+
+        header strong {
+            font-size: 21px;
+        }
+
+        main {
+            max-width: 950px;
+            margin: 55px auto;
+            padding: 35px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.05);
+        }
+
+        .tag {
+            color: #2563eb;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        h1 {
+            font-size: 36px;
+            margin-bottom: 12px;
+        }
+
+        p {
+            color: #64748b;
+            line-height: 1.7;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 130px;
+            padding: 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 16px;
+            resize: vertical;
+            margin-top: 15px;
+            font-family: Arial, sans-serif;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: 0;
+            border-radius: 8px;
+            padding: 14px 25px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 15px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        #result {
+            margin-top: 25px;
+            padding: 22px;
+            background: #eff6ff;
+            border-radius: 10px;
+            display: none;
+            overflow-wrap: anywhere;
+        }
+
+        #result h3 {
+            margin-top: 20px;
+            color: #172554;
+        }
+
+        #result li {
+            margin: 10px 0;
+            color: #334155;
+        }
+
+        /* Research report formatting */
+        #analysis {
+            line-height: 1.8;
+            color: #334155;
+            overflow-wrap: anywhere;
+        }
+
+        #analysis h1,
+        #analysis h2,
+        #analysis h3,
+        #analysis h4 {
+            color: #172554;
+            margin-top: 24px;
+        }
+
+        #analysis p {
+            color: #334155;
+        }
+
+        #analysis a {
+            color: #1d4ed8;
+            overflow-wrap: anywhere;
+        }
+
+        #analysis ul,
+        #analysis ol {
+            padding-left: 25px;
+        }
+
+        #analysis li {
+            margin: 8px 0;
+        }
+
+        #analysis table {
+            width: 100%;
+            border-collapse: collapse;
+            display: block;
+            overflow-x: auto;
+            margin: 18px 0;
+        }
+
+        #analysis th,
+        #analysis td {
+            border: 1px solid #cbd5e1;
+            padding: 10px;
+            text-align: left;
+        }
+
+        #analysis th {
+            background: #dbeafe;
+        }
+
+        #analysis blockquote {
+            border-left: 4px solid #2563eb;
+            padding-left: 15px;
+            color: #475569;
+        }
+
+        #analysis pre {
+            background: #e2e8f0;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        #analysis code {
+            background: #e2e8f0;
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+
+        .source {
+            display: block;
+            margin: 12px 0;
+            color: #1d4ed8;
+            overflow-wrap: anywhere;
+        }
+
+        .loading {
+            color: #2563eb;
+            font-weight: bold;
+        }
+
+        .error {
+            color: #b91c1c;
+        }
+
+        @media (max-width: 600px) {
+            main {
+                margin: 20px 12px;
+                padding: 22px;
+            }
+
+            h1 {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <strong>âœ¦ TaskPilot AI</strong>
+    </header>
+
+    <main>
+        <div class="tag">YOUR PERSONAL AI AGENT</div>
+
+        <h1>Turn your goals into action.</h1>
+
+        <p>
+            Tell TaskPilot what you want to achieve.
+            Your AI agent will research information,
+            analyse results and prepare an actionable report.
+        </p>
+
+        <h3>What would you like TaskPilot to do?</h3>
+
+        <textarea id="task"
+            placeholder="Example: Find scholarships suitable for an engineering student in India, check eligibility and deadlines, and prepare an application checklist."></textarea>
+
+        <button id="startButton" onclick="startAgent()">
+            Start TaskPilot Agent &rarr;
+        </button>
+
+        <div id="result" aria-live="polite"></div>
+    </main>
+
+    <script>
+    async function startAgent() {
+        const task = document.getElementById("task").value.trim();
+        const result = document.getElementById("result");
+        const button = document.getElementById("startButton");
+
+        if (!task) {
+            alert("Please enter a task first.");
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Researching...";
+        result.style.display = "block";
+
+        result.innerHTML = `
+            <h3>TaskPilot is starting...</h3>
+            <p class="loading">Preparing your research task.</p>
+        `;
+
+        try {
+            // STEP 1: Start the background research task.
+            const startResponse = await fetch("/api/agent/start", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ task: task })
+            });
+
+            const startData = await startResponse.json();
+
+            if (!startResponse.ok || !startData.task_id) {
+                throw new Error(
+                    startData.error || "Could not start the research task."
+                );
+            }
+
+            const taskId = startData.task_id;
+
+            // STEP 2: Display the research plan.
+            result.innerHTML = `
+                <h3>TaskPilot is working</h3>
+                <p><strong>Your task:</strong> ${escapeHTML(task)}</p>
+
+                <h3>Agent execution plan</h3>
+                <ol>
+                    <li>Understand your requirements</li>
+                    <li>Search the web using Tavily</li>
+                    <li>Collect and check source links</li>
+                    <li>Analyse evidence using Gemini</li>
+                    <li>Prepare your final research report</li>
+                </ol>
+
+                <h3 id="progressMessage">Starting research...</h3>
+
+                <div style="
+                    width:100%;
+                    height:12px;
+                    background:#dbeafe;
+                    border-radius:10px;
+                    overflow:hidden;
+                ">
+                    <div id="progressBar" style="
+                        width:0%;
+                        height:100%;
+                        background:#2563eb;
+                        transition:width 0.4s ease;
+                    "></div>
+                </div>
+
+                <p id="progressPercent" class="loading">0%</p>
+                <p id="progressStage">Preparing...</p>
+            `;
+
+            // STEP 3: Check the real background task status.
+            while (true) {
+                const statusResponse = await fetch(
+                    "/api/agent/status/" + encodeURIComponent(taskId),
+                    { cache: "no-store" }
+                );
+
+                const data = await statusResponse.json();
+
+                if (!statusResponse.ok) {
+                    throw new Error(
+                        data.error || "Could not retrieve task progress."
+                    );
+                }
+
+                const progress = Math.max(
+                    0,
+                    Math.min(100, Number(data.progress) || 0)
+                );
+
+                const progressBar = document.getElementById("progressBar");
+                const progressPercent = document.getElementById("progressPercent");
+                const progressMessage = document.getElementById("progressMessage");
+                const progressStage = document.getElementById("progressStage");
+
+                progressBar.style.width = progress + "%";
+                progressPercent.textContent = progress + "%";
+                progressMessage.textContent = data.message || "Working...";
+                progressStage.textContent =
+                    "Current stage: " + (data.stage || "working");
+
+                // STEP 4: Display the completed report.
+                if (data.status === "completed") {
+                    displayResearchReport(data);
+                    break;
+                }
+
+                if (data.status === "failed") {
+                    throw new Error(
+                        data.error || "Research could not be completed."
+                    );
+                }
+
+                // Wait before checking the next real status update.
+                await new Promise(resolve => setTimeout(resolve, 1000));
+            }
+
+        } catch (error) {
+            result.innerHTML = `
+                <h3 class="error">Research could not be completed</h3>
+                <p class="error">${escapeHTML(error.message)}</p>
+                <p>Please check your connection and try again.</p>
+            `;
+        } finally {
+            button.disabled = false;
+            button.textContent = "Start TaskPilot Agent →";
+        }
+    }
+
+    // Display the completed research report.
+    function displayResearchReport(data) {
+        const result = document.getElementById("result");
+
+        const planHTML = (data.plan || []).map(step =>
+            `<li>${escapeHTML(step)}</li>`
+        ).join("");
+
+        const sourcesHTML = (data.sources || []).map(source => {
+            const safeURL = safeSourceURL(source.url);
+
+            if (!safeURL) return "";
+
+            return `
+                <a class="source"
+                   href="${escapeHTML(safeURL)}"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    ${escapeHTML(source.title || "View source")}
+                    (${escapeHTML(source.source_type || "SOURCE")})
+                </a>
+            `;
+        }).join("");
+
+        const evidenceItems = Array.isArray(data.claim_evidence)
+            ? data.claim_evidence
+            : [];
+
+        const evidenceHTML = evidenceItems.length
+            ? evidenceItems.map(item => {
+                const quotes = Array.isArray(item.evidence_quotes)
+                    ? item.evidence_quotes
+                    : [];
+
+                const quoteHTML = quotes.map(entry => `
+                    <blockquote>
+                        <p>${escapeHTML(entry.quote || "No excerpt provided.")}</p>
+                        <small>Source ID: ${escapeHTML(entry.source_id ?? "Unknown")}</small>
+                    </blockquote>
+                `).join("");
+
+                return `
+                    <div class="evidence-item">
+                        <p><strong>Claim:</strong>
+                            ${escapeHTML(item.claim || "Claim not provided.")}
+                        </p>
+                        <p><strong>Type:</strong>
+                            ${escapeHTML(item.claim_type || "Not specified")}
+                        </p>
+                        <p><strong>Match status:</strong>
+                            ${escapeHTML(item.status || "UNVERIFIED")}
+                        </p>
+                        ${quoteHTML || "<p>No evidence excerpt provided.</p>"}
+                    </div>
+                `;
+            }).join("")
+            : "<p>No structured evidence records were returned.</p>";
+
+        const check = data.self_check ?? "NOT_RUN";
+
+        const checkHTML = typeof check === "string"
+            ? `<p><strong>Status:</strong> ${escapeHTML(check)}</p>`
+            : `<pre>${escapeHTML(JSON.stringify(check, null, 2))}</pre>`;
+
+        result.innerHTML = `
+            <h3>Research completed!</h3>
+
+            <p><strong>Your task:</strong>
+                ${escapeHTML(data.task || "")}
+            </p>
+
+            <h3>Agent execution plan</h3>
+            <ol>${planHTML}</ol>
+
+            <h3>AI Research Report</h3>
+            <div id="analysis"></div>
+
+            <h3>Research Sources</h3>
+            <div>
+                ${sourcesHTML || "<p>No source links were returned.</p>"}
+            </div>
+
+            <h3>Evidence Verification</h3>
+            <p>Checks whether evidence excerpts match retrieved source text. This does not independently prove that a claim is true.</p>
+            <div>${evidenceHTML}</div>
+
+            <h3>Citation Self-Check</h3>
+            <p>Checks citation consistency between the report and displayed sources.</p>
+            <div>${checkHTML}</div>
+
+            <p><strong>${escapeHTML(data.message || "Research completed successfully!")}</strong></p>
+        `;
+
+        document.getElementById("analysis").innerHTML =
+            renderMarkdown(data.analysis || "No analysis was returned.");
+    }
+
+
+// Safely display Markdown.
+    function renderMarkdown(value) {
+        if (!window.marked || !window.DOMPurify) {
+            return escapeHTML(value).replace(/\n/g, "<br>");
+        }
+
+        const markdown = String(value ?? "").replace(
+            /\\([#*_`\[\]\(\)|>:.!\/-])/g,
+            "$1"
+        );
+
+        const html = marked.parse(markdown, {
+            gfm: true,
+            breaks: true
+        });
+
+        return DOMPurify.sanitize(html);
+    }
+
+    // Allow only HTTP and HTTPS source links.
+    function safeSourceURL(value) {
+        try {
+            const url = new URL(value);
+
+            if (url.protocol === "https:" || url.protocol === "http:") {
+                return url.href;
+            }
+
+            return null;
+        } catch {
+            return null;
+        }
+    }
+
+    // Escape text before inserting it into HTML.
+    function escapeHTML(value) {
+        const div = document.createElement("div");
+        div.textContent = String(value ?? "");
+        return div.innerHTML;
+    }
+</script>
+
+</body>
+</html>
+

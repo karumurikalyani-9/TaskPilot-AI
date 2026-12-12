@@ -1,0 +1,20 @@
+
+# Environment variables and secret keys
+.env
+
+# Python virtual environment
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Temporary files and local backups
+*_before_*
+backups/
+frontend_script_check.js
+
+# Additional local backup files
+*.before_*
+*_backup*
+*_prompt_version*
