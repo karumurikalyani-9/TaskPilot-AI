@@ -31,7 +31,7 @@ TaskPilot AI accepts a natural-language research request and performs a multi-st
 3. Activate it: .\venv\Scripts\Activate.ps1
 4. Install dependencies: python -m pip install -r requirements.txt
 5. Create a .env file using .env.example as a template.
-6. Add your Gemini and Tavily API keys to .env.
+6. Add your Gemini and Groq API keys (at least one AI provider) and your Tavily API key to .env.
 7. Start the application: python app.py
 8. Open http://127.0.0.1:5000
 

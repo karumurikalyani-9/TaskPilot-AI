@@ -3,6 +3,8 @@ import os
 import json
 import time
 import re
+import requests
+from types import SimpleNamespace
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -21,6 +23,7 @@ from google import genai
 load_dotenv()
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 
 
@@ -131,6 +134,52 @@ def collect_unique_results(*result_groups):
 # 6. GEMINI GENERATION WITH AUTOMATIC RETRIES
 # --------------------------------------------------
 
+def generate_with_groq(prompt):
+    """
+    Generate a JSON research report using Groq as a backup provider.
+    """
+
+    if not GROQ_API_KEY:
+        raise RuntimeError(
+            "Gemini daily quota exhausted and GROQ_API_KEY is missing."
+        )
+
+    print("TaskPilot: switching to Groq fallback...")
+
+    response = requests.post(
+        "https://api.groq.com/openai/v1/chat/completions",
+        headers={
+            "Authorization": f"Bearer {GROQ_API_KEY}",
+            "Content-Type": "application/json",
+        },
+        json={
+            "model": "openai/gpt-oss-20b",
+            "messages": [
+                {"role": "user", "content": prompt}
+            ],
+            "temperature": 0.2,
+            "response_format": {"type": "json_object"},
+            "include_reasoning": False,
+            "max_completion_tokens": 8192,
+        },
+        timeout=120,
+    )
+
+    response.raise_for_status()
+
+    content = (
+        response.json()
+        ["choices"][0]["message"]["content"]
+    )
+
+    if not isinstance(content, str) or not content.strip():
+        raise RuntimeError("Groq returned an empty response.")
+
+    print("TaskPilot: Groq report generation completed.")
+
+    return SimpleNamespace(text=content)
+
+
 def generate_with_retry(gemini, prompt):
     """
     Retry Gemini requests for temporary server,
@@ -181,9 +230,9 @@ def generate_with_retry(gemini, prompt):
             if daily_quota_exhausted:
                 print(
                     "Gemini daily quota exhausted. "
-                    "Stopping retries."
+                    "Switching to Groq fallback."
                 )
-                raise
+                return generate_with_groq(prompt)
 
             is_temporary = any(
                 code in error_message
@@ -452,10 +501,10 @@ def research_task(task, progress_callback=None):
     # STEP 1: CHECK API KEYS AND USER INPUT
     # --------------------------------------------------
 
-    if not GEMINI_API_KEY:
+    if not GEMINI_API_KEY and not GROQ_API_KEY:
 
         raise ValueError(
-            "Gemini API key is missing. Check your .env file."
+            "No AI provider key found. Add GEMINI_API_KEY or GROQ_API_KEY."
         )
 
     if not TAVILY_API_KEY:
@@ -634,8 +683,10 @@ CONTENT:
     # STEP 6: CONNECT TO GEMINI
     # --------------------------------------------------
 
-    gemini = genai.Client(
-        api_key=GEMINI_API_KEY
+    gemini = (
+        genai.Client(api_key=GEMINI_API_KEY)
+        if GEMINI_API_KEY
+        else None
     )
 
     # --------------------------------------------------
@@ -985,17 +1036,21 @@ SOURCE SELECTION RULES:
     report_progress(
         "generating",
         85,
-        "Analysing retrieved evidence using Gemini."
+        "Analysing retrieved evidence using the available AI provider."
     )
 
     print(
         "TaskPilot: generating research report..."
     )
 
-    response = generate_with_retry(
-        gemini,
-        prompt
-    )
+    if gemini is None:
+        print("TaskPilot: Gemini key unavailable. Using Groq.")
+        response = generate_with_groq(prompt)
+    else:
+        response = generate_with_retry(
+            gemini,
+            prompt
+        )
 
     response_text = (
         response.text.strip()
