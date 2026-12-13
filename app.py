@@ -28,7 +28,7 @@ PLAN = [
     "Understand the user's goal and requirements.",
     "Search the web using Tavily.",
     "Collect and check source links.",
-    "Analyse retrieved evidence using Gemini.",
+    "Analyse retrieved evidence using the available AI provider.",
     "Prepare the final research report."
 ]
 
