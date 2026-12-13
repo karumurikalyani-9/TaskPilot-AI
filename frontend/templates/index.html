@@ -421,7 +421,7 @@
                             ${escapeHTML(item.claim_type || "Not specified")}
                         </p>
                         <p><strong>Match status:</strong>
-                            ${escapeHTML(item.status || "UNVERIFIED")}
+                            ${escapeHTML(item.evidence_validation || "UNVERIFIED")}
                         </p>
                         ${quoteHTML || "<p>No evidence excerpt provided.</p>"}
                     </div>
@@ -513,5 +513,3 @@
 
 </body>
 </html>
-
-
